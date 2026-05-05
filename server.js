@@ -13,7 +13,11 @@ app.use(express.json());
 
 const upload = multer({ dest: "uploads/" });
 
-const API_KEY = "AIzaSyAcbCkOMc186PYdZBXYrS2YN3nUM8Q0ybk";
+const API_KEY = process.env.API_KEY;
+
+app.get("/", (req, res) => {
+  res.send("CACA AI SERVER AKTIF 🚀");
+});
 
 app.post("/chat", upload.single("file"), async (req, res) => {
   try {
@@ -28,6 +32,7 @@ app.post("/chat", upload.single("file"), async (req, res) => {
 
     if (req.body.image) {
       const base64 = req.body.image.split(",")[1];
+
       contents.push({
         role: "user",
         parts: [{
@@ -44,14 +49,19 @@ app.post("/chat", upload.single("file"), async (req, res) => {
 
       if (req.file.mimetype === "application/pdf") {
         const data = await pdfParse(buffer);
+
         contents.push({
           role: "user",
-          parts: [{ text: data.text.slice(0, 4000) }]
+          parts: [{
+            text: "Isi PDF:\n" + data.text.slice(0, 4000)
+          }]
         });
       } else {
         contents.push({
           role: "user",
-          parts: [{ text: "File: " + req.file.originalname }]
+          parts: [{
+            text: "User kirim file: " + req.file.originalname
+          }]
         });
       }
 
@@ -62,7 +72,9 @@ app.post("/chat", upload.single("file"), async (req, res) => {
       `https://generativelanguage.googleapis.com/v1/models/gemini-2.5-flash:generateContent?key=${API_KEY}`,
       {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json"
+        },
         body: JSON.stringify({ contents })
       }
     );
@@ -75,10 +87,9 @@ app.post("/chat", upload.single("file"), async (req, res) => {
     res.json({ reply });
 
   } catch (err) {
-    res.json({ reply: "Error AI" });
+    res.json({ reply: "Server error" });
   }
 });
 
-app.listen(3000, "0.0.0.0", () => {
-  console.log("Server jalan di http://localhost:3000");
-});
+const PORT = process.env.PORT || 3000;
+app.listen(PORT, "0.0.0.0");
